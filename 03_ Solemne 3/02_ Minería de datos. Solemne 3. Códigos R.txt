@@ -1,0 +1,397 @@
+	######################################################
+	######################################################
+	######################################################
+	#### 
+	#### Minería de datos: Solemne 3
+	#### 
+	######################################################
+	######################################################
+	######################################################
+
+
+	######################################################
+	######################################################
+	######################################################
+	#### 
+	#### Alfonso Abbott
+	#### Eduardo Barrueto
+	#### Diego Martínez
+	####
+	######################################################
+	######################################################
+	######################################################
+
+
+#################################################
+## 01. Instalar o cargar paquetes y librerías
+#################################################
+
+install.packages(c("factoextra", "tidyverse", "clue","kableExtra", "igraph"))
+
+
+##########################################
+## 02. Invocar métodos 
+##########################################
+
+library(factoextra)
+library(tidyverse)
+library(clue)
+library(kableExtra)
+require("ggsci")
+require(igraph)
+
+
+####################################################################################
+## 03. Cargar dataframe
+####################################################################################
+
+data("longley")
+
+
+####################################################################################
+## 04. Cálculo del K óptimo: Método del codo
+####################################################################################
+
+
+4.1 Generar vector
+
+
+wcss <- vector()
+for(i in 1:15){ wcss[i] <- sum(kmeans(longley, i)$withinss) }
+
+
+## wcss <- vector(): Se crea un vector que permite especificar los valores que va a contener el gráfico o los valores de wcss.
+## for(i in 1:15): Se crea un ciclo iterativo de 1 a 15, eso quiere decir de 1 a 15 clusters posibles, o sea que el K puede ser de 1 a 15. Recorre "longley" mediante kmeans.
+
+
+
+4.2 Graficar vector
+
+ggplot() + geom_point(aes(x = 1:15, y = wcss), color = 'blue') +
+    geom_line(aes(x = 1:15, y = wcss), color = 'blue') +
+    ggtitle("Método del Codo") +
+    xlab('Cantidad de centroides k') +
+    ylab('WCSS')
+
+
+## ggplot(): Crea un gráfico utilizando la librería ggplot2.
+## + geom_point: Concatenado con un gráfico de puntos.
+## x = 1:15: En el eje x va del cluster 1 al 15. Representa la cantidad de centroides o clusters.
+## y = wcss: En el eje y se muestran los valores del vector del codo generado, con el color azul. Representa el WCSS o la suma de los cuadrados dentro de los clusters, que es una medida de la variabilidad dentro de cada cluster.
+
+
+####################################################################################
+## 05. Escalar los datos
+####################################################################################
+
+
+datosescalados <- scale(x = longley,
+center = TRUE,
+scale = TRUE)
+
+
+## datosescalados: Dataframe.
+## scale: Función que contiene 3 parámetros.
+## x = longley: Set de datos que se van a escalar.
+## center = TRUE: Permite dividir los valores de cada columna por su deviación media.
+## scale = TRUE: Permite dividir los valores de cada columna, que ya están centrados, por su deviación estándar.
+
+
+####################################################################################
+## 06. Cálculo de matriz de distancias euclideanas
+####################################################################################
+
+
+distancia = dist(x = datosescalados,
+method = "euclidean")
+
+
+## distancia: Dataframe.
+## dist: Función que contiene 2 parámetros.
+## x = datosescalados: Datos escalados.
+## method = "euclidean": Método euclidiano
+
+
+####################################################################################
+## 07. Clustering jerárquico
+####################################################################################
+
+
+clusteringjerarquico <- hclust(d = distancia,method = "complete")
+
+
+## clusteringjerarquico: Dataframe que contiene toda la jerarquía de clusters o grupos jerárquicamente organizados.
+## hclus: Función para realizar clustering jerárquico que contiene 2 parámetros.
+## d = distancia: Distancia calculada en el dataframe "distancia". Utiliza la matriz de distancias euclideanas ("distancia") como base para el clustering.
+## method = "complete": Método a utilizar.
+
+
+####################################################################################
+## 08. Dendrograma
+####################################################################################
+
+
+plot(x = clusteringjerarquico, main="Dendrograma de clustering jerárquico para datos económicos y demográficos (Longley)")
+
+
+## plot(x = clusteringjerarquico): Graficar.
+## main="X": Título.
+
+
+####################################################################################
+## 09. Formar gráfica del dendrograma
+####################################################################################
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+9.1 Primera forma: Vertical.
+
+fviz_dend(clusteringjerarquico, cex = 0.8, lwd = 0.8, k = 3,
+rect = TRUE,
+k_colors = "jco",
+rect_border = "jco",
+rect_fill = TRUE)
+
+
+## fviz_dend: Función.
+## clusteringjerarquico: Parámetro que toma.
+## cex = 0.8: Letra de cada hoja.
+## lwd = 0.8: Grosor de la línea.
+## k = 3: Cantidad de clusters en los que se puede dividir visualmente el dendograma.
+## rect = TRUE: Parámetro que inscribe cada grupo en un rectángulo.
+## k_colors = "jco": Da color a cada rectángulo.
+## rect_border = "jco": Da color al borde cada rectángulo.
+## "jco": Es una paleta de colores con el que R determina qué color utilizar.
+## rect_fill = TRUE: Determina que el rectángulo entero va a tener un color.
+
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+9.2 Segunda forma: Horizontal.
+
+
+fviz_dend(clusteringjerarquico, cex = 0.8, lwd = 0.8, k = 3,
+rect = TRUE,
+k_colors = "jco",
+rect_border = "jco",
+rect_fill = TRUE,
+horiz=TRUE)
+
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+9.3 Tercera forma: Forma filogénica.
+
+
+## Se muestra como una genealogía de valores.
+
+
+fviz_dend(clusteringjerarquico, cex = 0.8, lwd = 0.8, k = 3,
+k_colors = "jco",
+type = "phylogenic")
+
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+9.4 Tercera forma: Forma circular.
+
+
+fviz_dend(clusteringjerarquico, cex = 0.8, lwd = 0.8, k = 3,
+k_colors = "jco",
+type = "circular")
+
+
+####################################################################################
+## 10. Corte del clustering jerárquico mediante con la función cutree
+####################################################################################
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+10.1 Cortar el dendrograma
+
+
+grupos<-cutree(clusteringjerarquico, k=3)
+
+
+## cutree: Función que corta el dendrograma en 3.
+## k=3: Debe ser el k óptimo.  
+
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+10.2 
+
+
+Estado_Por_Grupos <- cbind(longley,grupos)
+Estado_Por_Grupos 
+
+
+## Estado_Por_Grupos: Nuevo dataframe que resulta de la combinación.
+## cbind: Permite unir varias columnas conformando el nuevo dataframe, combina el dataframe "longley" con el vector "grupos".
+## longley: Utiliza todas las columnas de "longley".
+## grupos: Añadimos "grupos".
+
+
+####################################################################################
+## 11. K-means
+####################################################################################
+
+
+## El clustering jerarquico es recomendable cuando se tiene hasta 10.000 registros en los datos de entrada, cuando son más de 10.000 registros se debe utilizar k-means
+
+
+clusters <- kmeans(longley, centers = 3, iter.max = 100, nstart = 16)
+clusters
+
+## clusters: Nuevo dataframe.
+## kmeans: Función.
+## longley: Dataframe.
+## centers = 3: 3 centroides o grupos, dado por k óptimo.
+## iter.max = 1000: Iteración 1000 veces.
+## nstart = 50: Cantidad de registros por iteración. (DEPENDE DE LA CANTIDAD DE REGISTROS DEL DATAFRAME).
+
+
+####################################################################################
+## 12. Gráficos de K-means
+####################################################################################
+
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+12.1 Invocar librería y tema que permite dibujar elipses.
+
+
+library(ggplot2)
+theme_set(theme_bw())
+
+## ggplot2: Crear gráficos en R.
+## theme_bw(): Le da el estilo visual al gráfico.
+
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+12.2 Escalar datos
+
+
+longley.scaled <- as.data.frame(apply(longley, MARGIN = 2, FUN = scale))
+
+
+## longley.scaled: Dataframe creado.
+## as.data.frame: Genera dataframe.
+## apply(longley: Genera valores de forma aleatoria de "longley".
+## MARGIN = 2: Si hay decimales, los deja en 2.
+## FUN = scale: Función que utiliza. Divide cada valor por la desviación estándar.
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+12.3 Calcular clusters de los datos escalados
+
+
+longley.scaled.clusters <- kmeans(longley.scaled, centers = 3, nstart = 16, iter.max = 500)
+
+
+## longley.scaled.clusters: Dataframe creado con datos escalados.
+## kmeans: Función con "longley.scaled"
+## centers = 3: 3 centroides.
+## nstart = 16: Comienza en 16.
+## iter.max = 500: Número de iteraciones.
+
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+12.4 Agregar columna "Cluster"
+
+
+longley.scaled$Cluster <- longley.scaled.clusters$cluster
+
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+12.5 Al dataframe "longley" se le agrega la columna "Cluster" de lo que se acaba de calcular
+
+
+longley$Cluster <- longley.scaled.clusters$cluster
+
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+12.6 Discretizar la columna "Cluster", transformar esa columna a factor
+
+
+longley.scaled$Cluster <- factor(longley.scaled$Cluster, levels = c(1, 2, 3), labels = c('Grupo 1', 'Grupo 2', 'Grupo 3'))
+
+
+## longley.scaled$Cluster <- factor(longley.scaled$Cluster: Transformo a factor. 
+## levels = c(1, 2, 3), labels = c('Grupo 1', 'Grupo 2', 'Grupo 3'): Genera los niveles y sus respectivas etiquetas.
+
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+12.7 Graficar
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+a. Gráfico Armed.Forces vs Unemployed
+
+
+grafico_Armed_Forces <- ggplot(longley.scaled, aes(y = Armed.Forces, x = Unemployed, shape = Cluster)) +
+    geom_point() +
+    stat_ellipse(aes(y = Armed.Forces, x = Unemployed, fill = Cluster), geom = 'polygon', alpha = 0.21, level = 0.95)+
+    labs(title = "Relación entre el fuerzas armadas y desempleados",
+         x = "Número de desempleados (Unemployed)",
+         y = "Fuerzas armadas (Armed.Forces)")
+ 
+grafico_Armed_Forces
+
+
+
+## grafico_Armed_Forces <- ggplot(longley.scaled: Guardo en el dataframe "grafico_Armed_Forces" el gráfico que se deriva de "ggplot(longley.scaled"
+## aes(y = Armed.Forces, x = Employed, shape = Cluster): Ejes.
+## y = Armed.Forces: Variable que toma.
+## x = Employed: Muestra
+## shape = Cluster: Forma de dibujar, forma de cluster.
+
+## + geom_point(): Concatenado con el patrón representado de cada elemento.
+## + stat_ellipse: Generación de una elipse.
+## aes: Ejes.
+## y = Armed.Forces: Variable que toma.
+## x = Employed: Muestra.
+## fill = Cluster: LLena las elipses con los clusters.
+## geom = 'polygon': Forma geométrica de polígono con las características y parámetros de "alpha = 0.21, level = 0.95).
+
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+b. Gráfico Year vs Unemployed
+
+grafico_Year <- ggplot(longley.scaled, aes(y = Unemployed, x = Year, shape = Cluster)) +
+    geom_point() +
+    stat_ellipse(aes(y = Unemployed, x = Year, fill = Cluster), geom = 'polygon', alpha = 0.21, level = 0.95)+
+    labs(title = "Relación entre el año y desempleados",
+         x = "Año (Year)",
+         y = "Empleados (Unemployed)")
+ 
+grafico_Year
+
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+12.8 Creación de tabla: Desempleados vs fuerzas armadas
+
+
+tabla.Armed.Forces <- kable(longley[, c(3, 4)], format = 'html') %>%
+    kable_styling(bootstrap_options = c('striped', 'hover'))
+
+tabla.Armed.Forces
+
+
+## tabla.Armed.Forces: Dataframe.
+## kable(longley: Función ocupada para "longley".
+## [, c(3, 4)]: Utiliza de la columna 3 a la 4.
+## format = 'html': Formato.
+## %>% kable_styling(bootstrap_options = c('striped', 'hover')): El mayor porcentaje va a arrojar un resultado a un kable_styling.
+
+
+
+
+

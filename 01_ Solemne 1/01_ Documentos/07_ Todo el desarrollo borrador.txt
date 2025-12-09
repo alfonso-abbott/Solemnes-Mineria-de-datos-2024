@@ -1,0 +1,1390 @@
+##########################################
+## 01.Instalar los paquetes y librerías
+##########################################
+
+
+install.packages(c("tidyverse", "visdat", "dlookr", "flextable", "inspectdf", "qqplotr", "ggpmisc", "PerformanceAnalytics", "corrplot", "mice", "factoextra", "gridExtra"))
+
+## Las librerías "mice", "factoextra" y "gridExtra" son las requeridas para imputar datos.
+
+
+##########################################
+## 01.2 Invocar métodos
+##########################################
+
+library(tidyverse)
+library(visdat)
+library(dlookr)
+library(flextable)
+library(inspectdf)
+library(qqplotr)
+library(ggpmisc)
+library(PerformanceAnalytics)
+library(corrplot)
+library(mice)
+library(factoextra)
+library(gridExtra)
+
+
+####################################################################################
+## 02. Cargar su archivo de datos y guardarlo en un dataframe llamado "calidadaire".
+####################################################################################
+
+
+## En Files --> Upload files --> importamos el archivo airq_dt.csv
+## Luego con el siguiente guardamos el dataframe llamado "calidadaire".
+
+calidadaire <- read.csv("airq_dt.csv", header=T, sep=",", dec=".")
+
+## header = T: El primer registro o primera línea tiene los nombre de las columnas
+## sep = ",": El separador.
+## dec = ".": Si el parámetro es decimal.
+
+
+####################################################################################
+## 03. Diagnóstico de los tipos de datos de las variables.
+####################################################################################
+
+
+## 03.1. Ver nombres de columbras o variables del dataframe.
+
+names(calidadaire)
+
+## Nos da como resultado:  "Ozono" "RadSol" "Vient" "Temp" "Mes" "Dia". Lo que significa que tenemos 6 variables en el dataframe calidadaire.
+
+
+## 03.2. Filtrar dataframe: Colocando el nombre del dataframe seguido de "$" y la columna en particular podemos ver los datos de esa columna en particular.
+
+calidadaire$Ozono
+calidadaire$RadSol
+calidadaire$Vient
+calidadaire$Temp
+calidadaire$Mes
+calidadaire$Dia
+
+
+## 03.3. Dimención del dataframe calidadaire. Muestra la cantidad de filas por columnas.
+
+dim(calidadaire)
+
+## Nos da como resultado 6 columnas y 100 filas.
+
+
+## 03.4. Estructura del dataframe calidadaire.
+
+str(calidadaire)
+
+## Nos da como resultado:
+
+'data.frame':	100 obs. of  6 variables:
+ $ Ozono : int  21 32 20 NA 28 NA NA 14 89 19 ...
+ $ RadSol: int  259 92 37 139 273 266 98 334 229 99 ...
+ $ Vient : num  15.5 12 9.2 8.6 11.5 14.9 11.5 11.5 10.3 13.8 ...
+ $ Temp  : int  76 61 65 82 82 58 80 64 90 59 ...
+ $ Mes   : int  9 5 6 7 8 5 6 5 8 5 ...
+ $ Dia   : int  12 24 18 11 13 26 28 16 8 8 ...
+
+## Esto es un resumen por variable de los tipos de datos que contiene. Podemos ver que hay datos int que son enteros y num que son valores numéricos con decimales. Seguido de eso vienen algunos de los primeros datos.
+
+
+##########################################
+## 04. Imputación de valores faltantes.
+##########################################
+
+
+## a. Ya se importaron las librerías necesarias al principio del código, ("mice", "factoextra" y "gridExtra"). Se invocaron igualmente las librerías library(mice), library(factoextra) y library(gridExtra).
+
+
+## b. Los valores faltantes o ausentes son aquellos datos que no están disponibles en el conjunto de datos. Las razones de esta ausencia pueden deberse a errores en el ingreso de datos, errores en la recolección de estos datos o simplemente no están disponibles aquellos datos. Es fundamental encontrar los valores faltantes en un dataframe ya que estos pueden afectar el programa o proceso que se esté desarrollando, afectando los resultados y haciendo caer nuestro programa. Por ello, se deben imputar los valores faltantes.
+
+
+## c. Imputar los valores faltantes se refiere a reemplazar los valores ausentes que están como NA en R. Para imputar los valores faltantes, R puede utilizar el valor anterior al NA, se puede utilizar la media aritmética, la mediana o el método de regresión lineal. R encuentra matemáticamente un reemplazante para el valor nulo.
+
+
+## d. Con el siguiente código buscamos los valores faltantes y los almacenamos en la variable "valores_imputados".
+
+valores_imputados <- mice(calidadaire, m=1, seed=32)
+
+## Nos da como resultado:
+
+ iter imp variable
+  1   1  Ozono  RadSol
+  2   1  Ozono  RadSol
+  3   1  Ozono  RadSol
+  4   1  Ozono  RadSol
+  5   1  Ozono  RadSol
+
+## m=1: Significa que es una sola iteración.
+## seed: Es la semilla, la cantidad de registros, en este caso son 100. La semilla es la base que se va a utilizar para imputar, o sea que va a ir imputando por lotes de la cantidad que se le asigne a seed, en este caso 100, dado que el dataframe calidadaire tiene 100 obs. of 6 variables.
+
+
+## e. Luego con complete() completamos en un nuevo dataframe los valores faltantes. Con esto tengo un nuevo dataframe completo sin valores nulos (calidad_aire).
+
+calidad_aire <- complete(valores_imputados,1)
+
+
+## f. Vemos el nuevo dataframe calidad_aire
+
+View(calidad_aire)
+str(calidad_aire)
+
+
+g. Gráfico personalizado de los datos que faltan en el primer dataframe con datos faltantes y el nuevo sin NA.
+
+visdat::vis_miss(calidad_aire)
+visdat::vis_miss(calidadaire)
+
+--------------> INSERTAR IMAGEN: 01_ Imagen_1
+--------------> INSERTAR IMAGEN: 02_ Imagen_2
+
+
+## Vemos que en el primer dataframe "calidadaire" tenemos datos faltantes en las variables Ozono y RadSol. En el dataframe "calidad_aire" observamos que ya imputados los valores faltantes, el gráfico no muestra valores faltantes.
+
+
+####################################################################################
+## 05. Identificar posibles variables categóricas y transformarlas usando factor().
+####################################################################################
+
+
+## Caso 1: Las variables categóricas pueden ser binarias o dicotómicas si tienen 2 valores: En el dataframe calidad_aire no hay columnas con solo dos valores, como por ejemplo, 0 y 1. Por lo tanto no aplica este caso. 
+
+## Caso 2: Las variables categóricas pueden ser multiclase o politónicas si tienen más de dos valores. Por ejemplo, la variable edad viene de 1 a 120 años (en promedio), es una variable cuantitativa finita politónica o multiclase: Aplica en este caso.
+
+## En el dataframe calidad_aire tenemos dos variables categóricas: Mes y Dia. Mes es variable categórica porque agrupa periodos de tiempo, en este caso, los meses del año. Dia a su vez también también es variable categórica por la misma razón. Ambas representan categorías discretas en un contexto de tiempo. Discreta quiere decir que los valoroes son distintos, individuales y aislables dentro de un conjunto específico, y representan elementos individuales o categorías separadas que no pueden dividirse en partes más pequeñas.
+
+
+## a. Por lo tanto, las variables Mes y Dia se pasan a categóricas con factor().
+
+calidad_aire$Dia <- factor(calidad_aire$Dia)
+
+calidad_aire$Mes <- factor(calidad_aire$Mes)
+
+
+## b. Verificamos el resultado de la transformación a factores.
+
+str(calidad_aire)
+
+## Nos da el siguiente resultado:
+
+'data.frame':	100 obs. of  6 variables:
+ $ Ozono : int  21 32 20 44 28 19 28 14 89 19 ...
+ $ RadSol: int  259 92 37 139 273 266 98 334 229 99 ...
+ $ Vient : num  15.5 12 9.2 8.6 11.5 14.9 11.5 11.5 10.3 13.8 ...
+ $ Temp  : int  76 61 65 82 82 58 80 64 90 59 ...
+ $ Mes   : Factor w/ 5 levels "5","6","7","8",..: 5 1 2 3 4 1 2 1 4 1 ...
+ $ Dia   : Factor w/ 31 levels "1","2","3","4",..: 12 24 18 11 13 26 28 16 8 8 ...
+
+## Podemos notar que las variables Mes y Dia pasaron a Factor.
+
+
+## c. Gráfico diferencia los tipos de datos numéricos y factores (o categóricos).
+
+
+## Si comparamos con el primer dataframe sin imputación de datos faltantes y sin transformación a factor, tenemos lo siguiente:
+
+visdat::vis_dat(calidadaire,sort_type = FALSE)
+
+03_ Dataframe sin datos imputados
+
+
+## Ahora con los datos imputados y con las variables categóricas Mes y Dia transformadas a factor, tenemos el siguiente gráfico:
+
+visdat::vis_dat(calidad_aire,sort_type = FALSE)
+
+04_ Dataframe con datos imputados
+
+
+## Tenemos el dataframe más limpio.
+
+
+## d. Análisis completo del perfil del dataframe calidad_aire
+
+## Para transformar en una tabla dinámica.
+## De la clase flextable elegir el método flextable del diagnóstico de calidad_aire.
+
+flextable::flextable(diagnose(calidad_aire))
+
+
+--------------> INSERTAR IMAGEN: 05_ Análisis completo del dataframe
+
+
+## La tabla contiene:
+
+## variables: Todas las variables de airq_dt .
+## types: Muestra los tipos de variables de cada columna.
+## missing_count: Registro o conteo de valores nulos o faltantes.
+## missing_percent: Porcentaje de valores nulos o faltantes.
+## unique_count: Conteo de valores únicos. Se refiere a cuantos valores únicos tiene cada columna. Por ejemplo si buscamos calidad_aire$Mes, tenemos 5 valores únicos (Levels: 5 6 7 8 9)}.
+## unique_rate: Porcentaje de la cantidad de valores únicos respecto de la muestra. Por ejemplo, que la variable Mes tenga 5 valores únicos significa que equivale a 0.05 (0.5%) de 100.
+
+
+####################################################################################
+## 06. Diagnóstico o análisis de las variables no categóricas.
+####################################################################################
+
+
+ ## Análisis de variables numericas: Resumen estadístico básico.
+
+summary(calidad_aire)
+summary(calidad_aire$Temp)   ## Si quiero filtrar una variable numérica.
+summary(calidad_aire$Mes)    ## Si quiero filtrar una variable categórica.
+
+## Con esto aparecen todas las variables numéricas y categóricas con su frecuencia absoluta. 
+
+## Resultado
+
+     Ozono            RadSol           Vient      
+ Min.   :  1.00   Min.   :  7.00   Min.   : 2.30  
+ 1st Qu.: 15.50   1st Qu.: 98.75   1st Qu.: 7.40  
+ Median : 29.00   Median :204.00   Median :10.30  
+ Mean   : 40.04   Mean   :184.11   Mean   :10.21  
+ 3rd Qu.: 49.25   3rd Qu.:259.00   3rd Qu.:12.15  
+ Max.   :168.00   Max.   :334.00   Max.   :20.70  
+                                                  
+      Temp       Mes         Dia    
+ Min.   :56.00   5:22   2      : 5  
+ 1st Qu.:72.00   6:16   9      : 5  
+ Median :78.00   7:17   14     : 5  
+ Mean   :77.52   8:24   29     : 5  
+ 3rd Qu.:84.25   9:21   4      : 4  
+ Max.   :96.00          7      : 4  
+                        (Other):72  
+
+
+## Para todas las variables numéricas tenemos:
+
+## Min: El mínimo de la variable.
+## 1st Qu: El primer cuartil de la variable.
+## Median: La mediana que también es el segundo cuartil de la variable.
+## Mean: Media aritmética o promedio de la variable.
+## 3rd Qu: El tercer cuartil de la variable.
+## Max: El máximo de la variable.
+## NA's: Muestra los valores nulos, si los hay.
+
+## Para las variables categóricas, Dia y Mes, tenemos el valor de la variable y la frecuencia.
+
+## Estos datos se deben interpretar.
+
+
+
+####################################################################################
+## 07. Análisis de variables categóricas o enteras.
+####################################################################################
+
+
+flextable::flextable(diagnose_category(calidad_aire))
+
+
+## Pertenece al paquete library(visdat)
+## Nos da una tabla de distribución de frecuencia.
+
+## La tabla contiene:
+
+## variables: Variables categóricas, 'Mes' y 'Dia'
+## levels: Nivel
+## N: Cantidad de elementos de la muestra, en este caso, la muestra tiene 100 elementos.
+## freq: Frecuencia absoluta, se refiere a la cantidad de elementos que tiene la variable en la muestra, o la cantidad de veces que se repite la variable.
+## ratio: Es el porcentaje al que equivale la frecuencia de la variable respecto de la muestra.
+## rank: Se refiere a 'lugares' que se asignan en relación a la frecuencia absoluta.
+
+--------------> INSERTAR IMAGEN: 06_ Análisis de variables categóricas o enteras
+
+
+
+	######################################################
+	######################################################
+	######################################################
+	#### 
+	#### PARTE 2: Análisis de distribución normal.
+	#### 
+	######################################################
+	######################################################
+	######################################################
+
+
+## El análisis de distribución normal verifica si los datos tienen una forma de campana, esto ayuda a usar de mejor manera herramientas matemáticas y estadísticas para comprender esos datos. Un analisis de distribución normal analiza el comportamiento de una variable respecto de un eje, de un centro, que en este caso es el promedio o media aritmética, que mide el nivel de concentración que tienen los datos respecto de la media o cómo se acercan o alejan de ella.
+
+## El análisis de distribución normal se divide en el método gráfico y el método de bondad y ajuste (parte matemática).
+
+
+	######################################################
+	####  Parte 2.1. Método gráfico
+	######################################################
+
+
+	######################################################
+	#### 01. Método gráfico: Histograma de frecuencia.
+	######################################################
+
+
+## Dentro del método gráfico tenemos el histograma de frecuencia.
+
+## a. Para la variable "Ozono":
+
+hist(calidad_aire$Ozono, breaks="Sturges")
+
+--------------> INSERTAR IMAGEN: 07_ Histograma de frecuencia. Ozono
+
+
+## b. Para la variable "RadSol":
+
+hist(calidad_aire$RadSol, breaks="Sturges")
+--------------> INSERTAR IMAGEN: 08_ Histograma de frecuencia. RadSol
+
+
+## c. Para la variable "Vient":
+hist(calidad_aire$Vient, breaks="Sturges")
+--------------> INSERTAR IMAGEN: 09_ Histograma de frecuencia. Vient
+
+
+## d. Para la variable "Temp":
+hist(calidad_aire$Temp, breaks="Sturges")
+--------------> INSERTAR IMAGEN: 10_ Histograma de frecuencia. Temp
+
+
+## hist de histograma
+## "Sturges" es un método
+
+
+## Interpretación visual:
+
+## 1. Encontrar intervalo con mayor frecuencia absoluta, que significa la barra que tiene mayor cantidad de elementos.
+## 2. Tipicamente en esta barra se encuentra la mediana y la moda.
+## 3. Tomando como eje la barra de mayor frecuencia, gráficamente, antes de comprobar matemáticamente, se puede saber hacia dónde se carga el gráfico. Si hay más barras hacia la derecha del eje que a la izquierda, se puede decir que la variable tiene asimetría o sesgo hacia la derecha. Si hay más barras hacia la izquierda del eje que a la derecha, se puede decir que la variable tiene asimetría o sesgo hacia la izquierda. 
+
+
+	################################################################
+	#### 02. Método gráfico: Histograma de frecuencia con abline de media y mediana
+	################################################################
+
+
+## Sobre el histograma de frecuencia de cada variable, podemos superponer líneas de referencia de la media y la mediana.
+
+v = vertical
+h = horizontal 
+
+mean() = Media
+median() = Mediana
+
+
+## a. Para la variable "Ozono":
+
+hist(calidad_aire$Ozono, breaks="Sturges")
+abline(v=mean(calidad_aire$Ozono), col="red")
+abline(v=median(calidad_aire$Ozono), col="blue")
+
+--------------> INSERTAR IMAGEN: 11_ Abline. Ozono
+
+
+## b. Para la variable "RadSol":
+
+hist(calidad_aire$RadSol, breaks="Sturges")
+abline(v=mean(calidad_aire$RadSol), col="red")
+abline(v=median(calidad_aire$RadSol), col="blue")
+
+--------------> INSERTAR IMAGEN: 12_ Abline. RadSol
+
+
+## c. Para la variable "Vient":
+
+hist(calidad_aire$Vient, breaks="Sturges")
+abline(v=mean(calidad_aire$Vient), col="red")
+abline(v=median(calidad_aire$Vient), col="blue")
+
+--------------> INSERTAR IMAGEN: 13_ Abline. Vient
+
+
+## d. Para la variable "Temp":
+
+hist(calidad_aire$Temp, breaks="Sturges")
+abline(v=mean(calidad_aire$Temp), col="red")
+abline(v=median(calidad_aire$Temp), col="blue")
+
+--------------> INSERTAR IMAGEN: 14_ Abline. Temp
+
+
+
+## Interpretación:
+
+
+## Cuando la media aritmética (rojo) está más a la derecha que la mediana (azul), significa que la media es mayor a la mediana. Eso significa que el gráfico o la variable es asimétrica o tiene sesgo a la derecha. Cuando la mediana es menor a la media, la asimetría es o tiene sesgo a la izquierda.
+
+## Cuando la media aritmética (rojo) está más a la izquierda que la mediana (azul), significa que la media es menor a la mediana. Eso significa que el gráfico o la variable es asimétrica o tiene sesgo a la izquierda. Cuando la mediana es mayor a la media, la asimetría es o tiene sesgo a la izquierda.
+
+
+
+### Conclusiones:
+
+
+## 1- Variable "Ozono":
+
+- Hay 8 barras. La con mayor frecuencia es la 1era. Todas las barras están a la derecha de la 1era barra.
+- La media aritmética no está dentro del intervalo con mayor frecuencia, sino entre la 2da y 3ra barra.
+- La mediana no está dentro del intervalo con mayor frecuencia, sino en la 2ta barra.
+- La media aritmética (40.04) está más a la derecha que la mediana (29), significa que la media es mayor a la mediana. Por lo tanto, el gráfico o la variable es asimétrica o tiene sesgo a la derecha porque concentra mayor cantidad de grupos de datos
+
+
+## 2- Variable "RadSol": 
+
+- Hay 7 barras. La con mayor frecuencia es la 6ta. Hay 5 barras a la izquierda de la 6ta barra y 1 barra a la derecha de esta.
+- La media aritmética no está dentro del intervalo con mayor frecuencia, sino en la 4ta barra.
+- La mediana no está dentro del intervalo con mayor frecuencia, sino en la 5ta barra.
+- La media aritmética (184.11) está más a la izquierda que la mediana (204), significa que la media es menor a la mediana. Por lo tanto, el gráfico o la variable es asimétrica o tiene sesgo a la izquierda porque concentra mayor cantidad de grupos de datos.
+
+
+## 3- Variable "Vient":
+
+- Hay 10 barras. La con mayor frecuencia es la 5ta. Hay 4 barras a la izquierda de la 5ta barra y 5 barras a la derecha de esta.
+- La media aritmética está dentro del intervalo con mayor frecuencia.
+- La mediana está dentro del intervalo con mayor frecuencia
+- La media aritmética (10.206) está más a la izquierda que la mediana (10.3), significa que la media es menor a la mediana. Por lo tanto, el gráfico o la variable es asimétrica o tiene sesgo a la izquierda porque concentra mayor cantidad de grupos de datos.
+
+
+## 4- Variable "Temp": 
+
+- Hay 9 barras. La con mayor frecuencia es la 5ta. Hay 4 barras a la izquierda de la 5ta barra y 4 barras a la derecha de esta.
+- La media aritmética está dentro del intervalo con mayor frecuencia.
+- La mediana está dentro del intervalo con mayor frecuencia.
+- La media aritmética (rojo) está más a la izquierda que la mediana (azul), significa que la media es menor a la mediana. Por lo tanto, el gráfico o la variable es asimétrica o tiene sesgo a la izquierda porque concentra mayor cantidad de grupos de datos.
+
+
+
+
+	##############################################################
+	#### 03. Método gráfico: Tabla de distribución de frecuencia.
+	##############################################################
+
+
+## Se debe instalar un paquete y una librería.
+
+install.packages("fdth")
+require(fdth)
+
+
+## Class limits: Límites de clase.
+## f: Frecuencia absoluta.
+## rf: Frecuencia relativa.
+## rf(%): Frecuencia relativa expresaba en porcentaje.
+## cf: Frecuencia absoluta acumulada.
+## cf(%): Frecuencia absoluta acumulada en porcentaje.
+
+
+## a. Resultados Ozono:
+
+Tabla_mpg_Ozono <- fdt(calidad_aire$Ozono,breaks="Sturges")
+Tabla_mpg_Ozono 
+
+      Class limits  f   rf rf(%)  cf cf(%)
+    [0.99,22.0762) 40 0.40    40  40    40
+ [22.0762,43.1625) 25 0.25    25  65    65
+ [43.1625,64.2488) 13 0.13    13  78    78
+  [64.2488,85.335) 11 0.11    11  89    89
+  [85.335,106.421)  4 0.04     4  93    93
+ [106.421,127.507)  5 0.05     5  98    98
+ [127.507,148.594)  1 0.01     1  99    99
+  [148.594,169.68)  1 0.01     1 100   100
+
+
+
+## b. Resultados RadSol:
+
+Tabla_mpg_RadSol <- fdt(calidad_aire$RadSol,breaks="Sturges")
+Tabla_mpg_RadSol
+
+      Class limits  f   rf rf(%)  cf cf(%)
+    [6.93,48.2312) 14 0.14    14  14    14
+ [48.2312,89.5325)  7 0.07     7  21    21
+ [89.5325,130.834)  9 0.09     9  30    30
+ [130.834,172.135)  8 0.08     8  38    38
+ [172.135,213.436) 14 0.14    14  52    52
+ [213.436,254.737) 18 0.18    18  70    70
+ [254.737,296.039) 22 0.22    22  92    92
+  [296.039,337.34)  8 0.08     8 100   100
+
+
+## c. Resultados Vient:
+
+Tabla_mpg_Vient <- fdt(calidad_aire$Vient,breaks="Sturges")
+Tabla_mpg_Vient
+
+    Class limits  f   rf rf(%)  cf cf(%)
+  [2.277,4.6057)  8 0.08     8   8     8
+ [4.6057,6.9345) 15 0.15    15  23    23
+ [6.9345,9.2632) 17 0.17    17  40    40
+ [9.2632,11.592) 32 0.32    32  72    72
+ [11.592,13.921) 10 0.10    10  82    82
+  [13.921,16.25) 13 0.13    13  95    95
+  [16.25,18.578)  3 0.03     3  98    98
+ [18.578,20.907)  2 0.02     2 100   100
+
+
+
+## d. Resultados Temp:
+
+Tabla_mpg_Temp <- fdt(calidad_aire$Temp,breaks="Sturges")
+Tabla_mpg_Temp
+
+  Class limits  f   rf rf(%)  cf cf(%)
+ [55.44,60.63)  6 0.06     6   6     6
+ [60.63,65.82)  8 0.08     8  14    14
+ [65.82,71.01) 10 0.10    10  24    24
+  [71.01,76.2) 20 0.20    20  44    44
+  [76.2,81.39) 22 0.22    22  66    66
+ [81.39,86.58) 15 0.15    15  81    81
+ [86.58,91.77) 11 0.11    11  92    92
+ [91.77,96.96)  8 0.08     8 100   100
+
+
+## Se adjunta excel con tabla de distrubión de frecuencia.
+
+
+	#########################################################################################################################################
+	#### 04. Método gráfico: Histograma de frecuencia: Gráfico de densidad de probabilidad normal y asimetría usando la media y mediana
+	#########################################################################################################################################
+
+
+## Así se llama la curva normal, es una curva de densidad de probabilidad normal.
+## plot nos permite graficar.
+## dnorm es una instrucción que nos permite graficar la curva de densidad de probabilidad normal. Se saca el gráfico.
+## mean = mean(mtcars$mpg) significa que toma centro el promedio, por lo que se tiene que calcular el promedio de la variable que se requiera.
+## sd = sd(airq_dt$Temp)) significa que analiza la desviación que tiene los datos respecto de la media.
+## ylab = "": Etiqueta para el eje Y
+## lwd = 2: Grosor de línea.
+## col = "red": Color
+
+## Sobre el gráfico se le agrega un abline de mean y median para la asimetría.
+
+
+plot(calidad_aire$Ozono, dnorm(calidad_aire$Ozono, mean = mean(calidad_aire$Ozono), sd = sd(calidad_aire$Ozono)), ylab = "", lwd = 2, col = "red")
+abline(v=mean(calidad_aire$Ozono), col="red")		## Media
+abline(v=median(calidad_aire$Ozono), col="blue")	## Mediana
+
+--------------> INSERTAR IMAGEN: 15_ Histograma de frecuencia. Ozono
+
+
+plot(calidad_aire$RadSol, dnorm(calidad_aire$RadSol, mean = mean(calidad_aire$RadSol), sd = sd(calidad_aire$RadSol)), ylab = "", lwd = 2, col = "red")
+abline(v=mean(calidad_aire$RadSol), col="red")		## Media
+abline(v=median(calidad_aire$RadSol), col="blue")	## Mediana
+
+
+--------------> INSERTAR IMAGEN: 16_ Histograma de frecuencia. RadSol
+
+plot(calidad_aire$Vient, dnorm(calidad_aire$Vient, mean = mean(calidad_aire$Vient), sd = sd(calidad_aire$Vient)), ylab = "", lwd = 2, col = "red")
+abline(v=mean(calidad_aire$Vient), col="red")		## Media
+abline(v=median(calidad_aire$Vient), col="blue")	## Mediana
+
+--------------> INSERTAR IMAGEN: 17_ Histograma de frecuencia. Vient
+
+
+plot(calidad_aire$Temp, dnorm(calidad_aire$Temp, mean = mean(calidad_aire$Temp), sd = sd(calidad_aire$Temp)), ylab = "", lwd = 2, col = "red")
+abline(v=mean(calidad_aire$Temp), col="red")		## Media
+abline(v=median(calidad_aire$Temp), col="blue")		## Mediana
+
+--------------> INSERTAR IMAGEN: 18_ Histograma de frecuencia. Temp
+
+
+
+	######################################################
+	####  Parte 2.2. Método  matemático
+	######################################################
+
+
+	############################################
+	#### 01. Método de bondad y ajuste.
+	############################################
+
+
+## El método de bondad y ajuste es la representación matemática que permite descubrir de manera infalible si la variable está o no distribuida normalmente. Entrega un coeficiente que dependiendo de un valor de comparación llamado delta, me va a decir si la variable está distribuida normalmente. Es la determinación que vale finalmente para verificar si la variable está distribuida normalmente, sirve para comprobar la distribución o no.
+
+## Se debe formular la hipótesis subcero.
+## Se debe formular la hipótesis.
+
+## H0: La variable x NO está distribuida normalmente
+## H1: La variable x está distribuida normalmente
+
+## delta = 0.05. Medida de comparación, el número con que se compara el resultado del método de bondad y ajuste. 
+
+## Si el resultado del método de bondad y ajuste (pvalue) es mayor, solo mayor, al delta, la variable está distribuida normalmente.
+## Si el resultado del método de bondad y ajuste (pvalue) es menor o igual, la variable NO está distribuida normalmente
+
+
+
+## a. Ozono
+
+shapiro.test(calidad_aire$Ozono)
+Resultado: W = 0.84948, p-value = 1.135e-08 = 0.00000001135
+
+- La variable Ozono del dataframe calidad_aire tiene un p-value de 0.00000001135, que es menor al delta 0.05, por lo tanto, se comprueba la hipótesis nula, por lo que la variable no está distribuida normalmente.
+
+
+## b. RadSol
+
+shapiro.test(calidad_aire$RadSol)
+W = 0.93078, p-value = 5.513e-05 = 0.00005513
+
+- La variable RadSol del dataframe calidad_aire tiene un p-value de 0.00005513, que es menor al delta 0.05, por lo tanto, se comprueba la hipótesis nula, por lo que la variable no está distribuida normalmente.
+
+
+## c. Vient
+
+shapiro.test(calidad_aire$Vient)
+W = 0.9834, p-value = 0.242
+
+- Dado que la variable "Vient" del dataframe calidad_aire está distribuida normalmente, puesto que el p-value (0.242) es mayor al delta (0.05), por lo tanto, se descarta la hipótesis nula y se comprueba H1.
+
+
+## d. Temp
+
+shapiro.test(calidad_aire$Temp)
+W = 0.97598, p-value = 0.06438
+
+- En la variable "Test" del dataframe calidad_aire tiene un p-value (0.06438) que es mayor al delta (0.05), por lo tanto, la variable "Test" está distribuida normalmente y con ello, se descarta la hipótesis nula y se comprueba H1.
+
+
+
+	############################################
+	#### 03. skewness
+	############################################
+
+
+## Determina infaliblemente hacia dónde se inclina una variable.
+
+## 1. Cuando el skewness es MAYOR a cero, o sea, hay un skewness positivo, la variable tiene sesgo o es asimétrica la derecha.
+## 2. Cuando el skewness es MENOR a cero, o sea, hay un skewness negativo, la variable tiene sesgo o es asimétrica la izquierda.
+## 3. Cuando el skewness es igual a cero, no hay sesgo ni asimetría, por lo tanto, la curva es simétrica, esto quiere decir que los datos se concentran de igual manera tanto a la izquierda como a la derecha. Significa también que la media, la moda y la mediana tienen el mismo valor.
+
+
+## a. Ozono
+
+skewness(calidad_aire$Ozono)
+- skewness: 1.420276
+- El skewness es mayor a cero, por lo tanto, la variable tiene sesgo o es asimétrica a la derecha.
+
+
+## b. RadSol
+
+skewness(calidad_aire$RadSol)
+- skewness: -0.4171006
+- El skewness es menor a cero, por lo tanto, la variable tiene sesgo o es asimétrica a la izquierda.
+
+
+## c. Vient
+
+skewness(calidad_aire$Vient)
+- skewness: 0.3007779
+- El skewness es mayor a cero, por lo tanto, la variable tiene sesgo o es asimétrica a la derecha.
+
+
+## d.Temp
+
+skewness(calidad_aire$Temp)
+- skewness: -0.3287795
+- El skewness es menor a cero, por lo tanto, la variable tiene sesgo o es asimétrica a la izquierda.
+
+
+
+## Pueden haber diferencias entre los histogramas de frecuencia y el skewness. Por ejemplo, la variable "Vient", (en R: calidad_aire$Vient), esto significa que el skewness es mayor a cero, por lo tanto, la variable tiene sesgo o es asimétrica a la derecha. Ahora bien, al hacer el histograma de frecuencia de esa misma variable, "Vient", la media aritmética (10.206) es menor a la mediana (10.3), por lo tanto, de acuerdo al histograma de frecuencia, el gráfico tiene asimetría o sesgo a la izquierda porque concentra mayor cantidad de grupos de datos. Esto se debe a anomalías en los datos. En este caso, el skeness manda.
+
+
+	########################
+	#### 04. Curtosis
+	########################
+
+## La curtosis es una medida estadística que describe la forma de la distribución de los datos en relación con la distribución normal. Indica qué tan apuntada o aplanada es la distribución de los datos en comparación con una distribución normal estándar
+
+
+## La distribución de los datos es:
+
+## 1- Platicúrtica, si existe una baja concentración de los valores en torno a su media (Curtosis < 0).
+## 2- Mesocúrtica, si existe una concentración normal de los valores en torno a su media (Curtosis = 0).
+## 3- Leptocúrtica, si existe una gran concentración de los valores en torno a su media (Curtosis > 0).
+
+
+
+## a. Ozono
+
+kurtosis(calidad_aire$Ozono)
+-Curtosis: 1.69731. Es leptocúrtica, existe una gran concentración de los valores en torno a su media. Su curva es más aplanada que la normal.
+
+
+## b. RadSol
+
+Kurtosis(calidad_aire$RadSol)
+-Curtosis: -1.056732. Es platicúrtica, existe una baja concentración de los valores en torno a su media.Su curva es más apuntada que la normal.
+
+
+## c. Vient
+
+Kurtosis(calidad_aire$Vient)
+-Curtosis: -0.1396004. Es platicúrtica, existe una baja concentración de los valores en torno a su media. Su curva es más apuntada que la normal.
+
+
+## d. Temp
+
+Kurtosis(calidad_aire$Temp)
+-Curtosis: -0.4922435. Es platicúrtica, existe una baja concentración de los valores en torno a su media. Su curva es más apuntada que la normal.
+
+
+	############################################
+	#### 05. Resumen de normalidad.
+	############################################
+
+
+## Para ver qué variables están distribuidas normalmente.
+
+flextable::flextable(normality(calidad_aire))
+
+19_ Resumen test de normalidad
+
+## a. vars: Variables
+## b. statistic: 
+## c. p_value: Nos muestra qué variables están distribuidad normalmente, las que son mayores al delta 0.05, en este caso a las variables "Vient" y "Temp".
+## d. sample: Total valores.
+
+
+--------------> INSERTAR IMAGEN: 19_ Resumen test de normalidad
+
+
+	######################################################
+	####  Parte 3: Valores atípicos
+	######################################################
+
+
+	##################################################
+	#### 01. Detección de valores atípicos o outlier.
+	##################################################
+
+
+## a. Detección de valores atípicos
+
+flextable::flextable(diagnose_outlier(calidad_aire))
+
+
+--------------> INSERTAR IMAGEN: Imagen: 20_ Detección valores atipícos
+
+
+
+## variables: Todas las variables.
+
+## outliers_cnt: Cantidad de de outliers o valores atípicos.
+
+## outliers_ratio: Porcentaje del valor atípico respecto del valor de la muestra.
+
+## outliers_mean: Promedio del valor atípico.
+
+## with_mean: La media aritmética incluyendo el valor atípico.
+
+## without_mean: La media aritmética excluyendo o sin el valor atípico.
+
+
+## b. Resultados:
+
+## Podemos ver en esta tabla que en la variable Ozono tenemos 7 valores atípicos que representa un 7% de la muestra. Tiene 125.4286 en promedio del valor atípico. Tiene 40.040 como media aritmética incluyendo los valores atípicos y 33.612903 sin el valor atípico.
+
+## En la variable Vient tenemos 2 valores atípicos, que corresponde al 2% de la muestra. tiene 20.4 en promedio del valor atípico. A su vez, tiene 10.206 como media aritmética incluyendo los valores atípicos y 9.997959 sin el valor atípico.
+
+
+## c. Valores atípicos
+
+## Ya que tenemos identificadas las variables que tienen valores atípicos, Ozono y Vient, podemos determinar los valores atípicos mediante el índice de tukey.
+
+
+tukey_valor_atipico_Ozono <- boxplot.stats(calidad_aire$Ozono)$out
+tukey_valor_atipico_Ozono
+- Tiene 7 valores atípicos: 118 110 135 115 122 110 168
+
+
+tukey_valor_atipico_Vient <- boxplot.stats(calidad_aire$Vient)$out
+tukey_valor_atipico_Vient
+- Tiene 2 valores atípicos: 20.1 20.7
+
+
+## d. Gráfico valores atípicos
+
+
+Ozono
+
+
+ggplot(calidad_aire, aes(y=Ozono)) +
+
+  geom_boxplot(fill="lightgreen",varwidth = T)+
+
+  labs(x = "", y = "Ozono")+
+
+  theme(text = element_text(size=14))+
+
+  theme_grey(base_size = 16)
+
+
+--------------> INSERTAR IMAGEN: 21_ Gráfico valores atípicos Ozono
+
+
+Vient
+
+
+ggplot(calidad_aire, aes(y=Vient)) +
+
+  geom_boxplot(fill="lightgreen",varwidth = T)+
+
+  labs(x = "", y = "Vient")+
+
+  theme(text = element_text(size=14))+
+
+  theme_grey(base_size = 16)
+
+--------------> INSERTAR IMAGEN: 22_ Gráfico valores atípicos Vient
+
+
+## e. Explicación de gráficos de valores atípicos
+
+
+## y=Vient: En el eje y va la variable.
+## geom_boxplot(): Gráfico geómetrico de caja,
+## fill="lightgreen": Color verde.
+## varwidth = T: Ancho dinámico ajustado a la cantidad de datos.
+## labs: Etiquetast.
+## theme: Tamaño de texto 14.
+## theme_grey: Base gris de 16.
+
+
+## Color verde: Van la mayor cantidad de datos.
+## Barra guesa horizontal: Mediana
+## Barra central vertical: Hacia arriba y abajo, máximo y mínimo valor de la variable.
+## Puntos: Valores atípicos.
+
+	############################################################################
+	#### 02. Covarianza y coeficiente de correlación de variables cuantitativas
+	############################################################################
+
+
+	#################################################################
+	#### 01. Covarianza
+	#################################################################
+
+
+## Permite analizar la dependencia de 2 o más variables. Permite averiguar qué tan grande o fuerte es la dependencia de una variable respecto de la otra.
+
+## 1. Dependencia = 0: Indica que hay nula dependencia entre las variables.
+
+## 2. Dependencia mayor a 0: Indica que hay dependencia directa o positiva entre las variables. Esto significa que cuando una variable aumenta o disminuye, la otra también. Cualquier cambio de una variable respecto de la otra, lo hacen las dos variables puesto que los datos de una dependen de los datos de la otra. Ej: A mayor experiencia, mayor sueldo.
+
+## 3. Dependencia menor a 0: Cuando hay variables dependientes pero de manera indirecta, cuando la dependencia es negativa, se dice que es inversa, esto es cuando una variable aumenta, la otra disminuye, o viceversa. La dependencia inversa o negativa no es peligrosa.
+
+## En un set de datos que va a servir de entrada para un modelo de machine learning se debe tener solo una variable dependiente, la y, el resultado que quiero obtener. Todas las variables x deben ser independientes. Por lo tanto, si hay una variable dependiente en el eje x, se debe romper esa dependencia, puesto que todas las variables x deben ser independientes una de las otras.
+
+
+cov(calidad_aire$Ozono, calidad_aire$RadSol)  ----> 1000.713
+cov(calidad_aire$Ozono, calidad_aire$Vient)   ----> -78.3457
+cov(calidad_aire$Ozono, calidad_aire$Temp)    ----> 219.8881
+
+cov(calidad_aire$RadSol, calidad_aire$Ozono)  ----> 1000.713
+cov(calidad_aire$RadSol, calidad_aire$Vient)  ----> -24.29057
+cov(calidad_aire$RadSol, calidad_aire$Temp)   ----> 234.3463
+
+cov(calidad_aire$Vient, calidad_aire$Ozono)   ----> -78.3457
+cov(calidad_aire$Vient, calidad_aire$RadSol)  ----> -24.29057
+cov(calidad_aire$Vient, calidad_aire$Temp)    ----> -17.4183
+
+cov(calidad_aire$Temp, calidad_aire$Ozono)   ----> 219.8881
+cov(calidad_aire$Temp, calidad_aire$RadSol)  ----> 234.3463
+cov(calidad_aire$Temp, calidad_aire$Vient)   ----> -17.4183
+
+
+## Resumen:
+
+a. Covarianza entre "Ozono" y "RadSol" (1000.713): Hay dependencia directa o positiva entre las variables.
+b. Covarianza entre "Ozono" y  "Vient" (-78.3457): Hay dependencia negativa o inversa entre las variables.
+c. Covarianza entre "Ozono" y "Temp" (219.8881): Hay dependencia directa o positiva entre las variables.
+d. Covarianza entre "RadSol" y "Vient" (-24.29057):Hay dependencia negativa o inversa entre las variables.
+e. Covarianza entre "RadSol" y "Temp" (234.3463): Hay dependencia directa o positiva entre las variables.
+f. Covarianza entre "Vient" y "Temp" (-17.4183): Hay dependencia negativa o inversa entre las variables.
+
+
+	#################################################################
+	#### 02. Correlación.
+	#################################################################
+
+
+##Intensidad de correlación:
+
+## 0.9 a 1.0 (-0.9 a -1.0) muy fuerte. Produce colinealidad.
+
+## 0.7 a 0.9 (-0.7 a -0.9) fuerte. Relación de tipo inversa (significa que cuando una aumenta, la otra disminuye), no hay colinealidad.
+
+## 0.5 a 0.7 (-0.5 a -0.7) moderada
+
+## 0.3 a 0.5 (-0.3 a -0.5) débil
+ 
+## 0 a 0.3 (0 a -0.3) despreciable
+
+
+## Colinealidad: Entre dos.
+## Multicolinealidad: Entre más de dos.
+
+## Permite analizar el grado de relación que tienen dos o más variables independientes.
+## Cuando la relación de de 90 a 100 y cuando es positiva o directa al igual que cuando es fuerte genera colinealidad cuando son dos variables y múltiple colinealidad cuando son más de 3 o más.
+## Cuando la correlación es negativa y es inversa, aunque sea fuerte o muy fuerte, no genera colinealidad.
+## Inversa: cuando una aumenta, la otra disminuye.
+
+## H0: La variable x tiene NO relación con la variable y.
+## H1: La variable x tiene relación con la variable y.
+
+
+cor(calidad_aire$Ozono, calidad_aire$RadSol)  ----> 0.3141097
+cor(calidad_aire$Ozono, calidad_aire$Vient)   ----> -0.6227792
+cor(calidad_aire$Ozono, calidad_aire$Temp)    ----> 0.6797869
+cor(calidad_aire$RadSol, calidad_aire$Temp)   ----> 0.2572987
+cor(calidad_aire$Vient, calidad_aire$RadSol)  ----> -0.06857486
+cor(calidad_aire$Vient, calidad_aire$Temp)    ----> -0.48432
+
+
+
+Resumen:
+
+a. Correlación entre "Ozono" y "RadSol" (0.3141097): Se descarta la hipótesis H0 y se confirma la hipótesis H1, habiendo una correlación despreciable directa.
+b. Correlación entre "Ozono" y  "Vient" (-0.6227792): Se descarta la hipótesis H0 y se confirma la hipótesis H1, habiendo una correlación moderada inversa.
+c. Correlación entre "Ozono" y "Temp" (0.6797869): Se descarta la hipótesis H0 y se confirma la hipótesis H1, habiendo una correlación moderada directa.
+d. Correlación entre "RadSol" y "Vient" (-0.06857486): Se descarta la hipótesis H0 y se confirma la hipótesis H1, habiendo una correlación despreciable inversa.
+e. Correlación entre "RadSol" y "Temp" (0.2572987): Se descarta la hipótesis H0 y se confirma la hipótesis H1, habiendo una correlación despreciable directa.
+f. Correlación entre "Vient" y "Temp" (-0.48432): Se descarta la hipótesis H0 y se confirma la hipótesis H1, habiendo una correlación débil inversa.
+
+
+	#################################################################
+	#### 02.2 Correlación: Correlación de Pearson
+	#################################################################
+
+
+# Ho:cor=0 H1:cor<>0
+# alternative hypothesis: true correlation is not equal to 0: Hipótesis alternativa es verdadera. puesto que la correlación no es igual a 0.
+
+
+a. Correlación entre "Ozono" y "RadSol":
+
+cor.test(calidad_aire$Ozono, calidad_aire$RadSol)
+# Resultado:
+
+	Pearson's product-moment correlation
+
+data:  calidad_aire$Ozono and calidad_aire$RadSol
+t = 3.2753, df = 98, p-value = 0.00146
+alternative hypothesis: true correlation is not equal to 0
+95 percent confidence interval:
+ 0.1254302 0.4808602
+sample estimates:
+      cor 
+0.3141097 
+
+
+
+b. Correlación entre "Ozono" y  "Vient":
+
+cor.test(calidad_aire$Ozono, calidad_aire$Vient)
+# Resultado:
+
+	Pearson's product-moment correlation
+
+data:  calidad_aire$Ozono and calidad_aire$Vient
+t = -7.8799, df = 98, p-value = 4.573e-12
+alternative hypothesis: true correlation is not equal to 0
+95 percent confidence interval:
+ -0.7299109 -0.4857847
+sample estimates:
+       cor 
+-0.6227792 
+
+
+c. Correlación entre "Ozono" y "Temp":
+
+cor.test(calidad_aire$Ozono, calidad_aire$Temp)
+# Resultado:
+
+	Pearson's product-moment correlation
+
+data:  calidad_aire$Ozono and calidad_aire$Temp
+t = 9.1757, df = 98, p-value = 7.446e-15
+alternative hypothesis: true correlation is not equal to 0
+95 percent confidence interval:
+ 0.5578550 0.7729931
+sample estimates:
+      cor 
+0.6797869 
+
+
+d. Correlación entre "RadSol" y "Vient":
+
+cor.test(calidad_aire$RadSol, calidad_aire$Vient)
+# Resultado:
+
+	Pearson's product-moment correlation
+
+data:  calidad_aire$RadSol and calidad_aire$Vient
+t = -0.68046, df = 98, p-value = 0.4978
+alternative hypothesis: true correlation is not equal to 0
+95 percent confidence interval:
+ -0.2614711  0.1295887
+sample estimates:
+        cor 
+-0.06857486 
+
+
+e. Correlación entre "RadSol" y "Temp":
+
+cor.test(calidad_aire$RadSol, calidad_aire$Temp)
+# Resultado:
+
+	Pearson's product-moment correlation
+
+data:  calidad_aire$RadSol and calidad_aire$Temp
+t = 2.6359, df = 98, p-value = 0.009758
+alternative hypothesis: true correlation is not equal to 0
+95 percent confidence interval:
+ 0.06412111 0.43188988
+sample estimates:
+      cor 
+0.2572987 
+
+
+f. Correlación entre "Vient" y "Temp":
+
+cor.test(calidad_aire$Vient, calidad_aire$Temp)
+# Resultado:
+
+	Pearson's product-moment correlation
+
+data:  calidad_aire$Vient and calidad_aire$Temp
+t = -5.4801, df = 98, p-value = 3.299e-07
+alternative hypothesis: true correlation is not equal to 0
+95 percent confidence interval:
+ -0.6216053 -0.3181690
+sample estimates:
+     cor 
+-0.48432 
+
+
+Resumen:
+
+a. Correlación entre "Ozono" y "RadSol": 0.3141097. La hipótesis alternativa es verdadera. puesto que la correlación no es igual a 0. Las variables están correlacionadas.
+b. Correlación entre "Ozono" y  "Vient": -0.6227792. La hipótesis alternativa es verdadera. Las variables están correlacionadas.
+c. Correlación entre "Ozono" y "Temp": 0.6797869. La hipótesis alternativa es verdadera. Las variables están correlacionadas.
+d. Correlación entre "RadSol" y "Vient": -0.06857486. La hipótesis alternativa es verdadera. Las variables están correlacionadas.
+e. Correlación entre "RadSol" y "Temp": 0.2572987. La hipótesis alternativa es verdadera. Las variables están correlacionadas.
+f. Correlación entre "Vient" y "Temp": -0.48432. La hipótesis alternativa es verdadera. Las variables están correlacionadas.
+
+
+	#################################################################
+	#### 02.3 Correlación: Correlación de spearman automático
+	#################################################################
+
+
+## a. Correlación
+
+cor(calidad_aire$Ozono, calidad_aire$RadSol, method = "spearman")  ----> 0.3105913
+cor(calidad_aire$Ozono, calidad_aire$Vient, method = "spearman")  ----> -0.622776
+cor(calidad_aire$Ozono, calidad_aire$Temp, method = "spearman")  ----> 0.7670605
+cor(calidad_aire$RadSol, calidad_aire$Vient, method = "spearman")  ----> 0.007424004
+cor(calidad_aire$RadSol, calidad_aire$Temp, method = "spearman")  ----> 0.1975041
+cor(calidad_aire$Vient, calidad_aire$Temp, method = "spearman")  ----> -0.4538924
+
+
+Resultados:
+
+a. Correlación Spearman entre "Ozono" y "RadSol": 0.3105913
+b. Correlación Spearman entre "Ozono" y  "Vient": -0.622776
+c. Correlación Spearman entre "Ozono" y "Temp":0.7670605
+d. Correlación Spearman entre "RadSol" y "Vient": 0.007424004
+e. Correlación Spearman entre "RadSol" y "Temp": 0.1975041
+f. Correlación Spearman entre "Vient" y "Temp": -0.4538924
+
+
+a. Test de correlación Spearman entre "Ozono" y "RadSol":
+cor.test(calidad_aire$Ozono, calidad_aire$RadSol, method = "spearman")
+
+	Spearman's rank correlation rho
+
+data:  calidad_aire$Ozono and calidad_aire$RadSol
+S = 114890, p-value = 0.001661
+alternative hypothesis: true rho is not equal to 0
+sample estimates:
+      rho 
+0.3105913 
+
+
+b. Correlación Spearman entre "Ozono" y  "Vient":
+cor.test(calidad_aire$Ozono, calidad_aire$Vient, method = "spearman")
+
+	Spearman's rank correlation rho
+
+data:  calidad_aire$Ozono and calidad_aire$Vient
+S = 270436, p-value = 4.574e-12
+alternative hypothesis: true rho is not equal to 0
+sample estimates:
+      rho 
+-0.622776 
+
+
+c. Correlación Spearman entre "Ozono" y "Temp"
+cor.test(calidad_aire$Ozono, calidad_aire$Temp, method = "spearman")
+
+	Spearman's rank correlation rho
+
+data:  calidad_aire$Ozono and calidad_aire$Temp
+S = 38819, p-value < 2.2e-16
+alternative hypothesis: true rho is not equal to 0
+sample estimates:
+      rho 
+0.7670605 
+
+
+d. Correlación Spearman entre "RadSol" y "Vient"
+cor.test(calidad_aire$RadSol, calidad_aire$Vient, method = "spearman")
+
+	Spearman's rank correlation rho
+
+data:  calidad_aire$RadSol and calidad_aire$Vient
+S = 165413, p-value = 0.9416
+alternative hypothesis: true rho is not equal to 0
+sample estimates:
+        rho 
+0.007424004 
+
+
+e. Correlación Spearman entre "RadSol" y "Temp"
+cor.test(calidad_aire$RadSol, calidad_aire$Temp, method = "spearman")
+
+	Spearman's rank correlation rho
+
+data:  calidad_aire$RadSol and calidad_aire$Temp
+S = 133736, p-value = 0.04888
+alternative hypothesis: true rho is not equal to 0
+sample estimates:
+      rho 
+0.1975041 
+
+
+f. Correlación Spearman entre "Vient" y "Temp"
+cor.test(calidad_aire$Vient, calidad_aire$Temp, method = "spearman")
+
+	Spearman's rank correlation rho
+
+data:  calidad_aire$Vient and calidad_aire$Temp
+S = 242291, p-value = 2.107e-06
+alternative hypothesis: true rho is not equal to 0
+sample estimates:
+       rho 
+-0.4538924 
+
+
+	#################################################################
+	#### 02.4 Correlación: Método kendall
+	#################################################################
+
+
+cor(calidad_aire$Ozono, calidad_aire$RadSol, method = "kendall")  ----> 0.209316
+cor(calidad_aire$Ozono, calidad_aire$Vient, method = "kendall")  ----> -0.4639042
+cor(calidad_aire$Ozono, calidad_aire$Temp, method = "kendall")  ----> 0.5848533
+cor(calidad_aire$RadSol, calidad_aire$Vient, method = "kendall")  ----> 0.00413989
+cor(calidad_aire$RadSol, calidad_aire$Temp, method = "kendall")  ----> 0.1392903
+cor(calidad_aire$Vient, calidad_aire$Temp, method = "kendall")  ----> -0.3262321
+
+Resultados:
+
+a. Correlación kendall entre "Ozono" y "RadSol": 0.209316
+b. Correlación kendall entre "Ozono" y  "Vient": -0.4639042
+c. Correlación kendall entre "Ozono" y "Temp": 0.5848533
+d. Correlación kendall entre "RadSol" y "Vient": 0.00413989
+e. Correlación kendall entre "RadSol" y "Temp": 0.1392903
+f. Correlación kendall entre "Vient" y "Temp": -0.3262321
+
+
+a. Test de correlación Spearman entre "Ozono" y "RadSol":
+cor.test(calidad_aire$Ozono, calidad_aire$RadSol, method="kendal")
+
+	Kendall's rank correlation tau
+
+data:  calidad_aire$Ozono and calidad_aire$RadSol
+z = 3.0545, p-value = 0.002255
+alternative hypothesis: true tau is not equal to 0
+sample estimates:
+     tau 
+0.209316 
+
+
+b. Correlación Spearman entre "Ozono" y  "Vient":
+cor.test(calidad_aire$Ozono, calidad_aire$Vient, method="kendal")
+
+	Kendall's rank correlation tau
+
+data:  calidad_aire$Ozono and calidad_aire$Vient
+z = -6.6488, p-value = 2.955e-11
+alternative hypothesis: true tau is not equal to 0
+sample estimates:
+       tau 
+-0.4639042 
+
+
+c. Correlación Spearman entre "Ozono" y "Temp"
+cor.test(calidad_aire$Ozono, calidad_aire$Temp, method="kendal")
+
+	Kendall's rank correlation tau
+
+data:  calidad_aire$Ozono and calidad_aire$Temp
+z = 8.4491, p-value < 2.2e-16
+alternative hypothesis: true tau is not equal to 0
+sample estimates:
+      tau 
+0.5848533 
+
+
+d. Correlación Spearman entre "RadSol" y "Vient"
+cor.test(calidad_aire$RadSol, calidad_aire$Vient, method="kendal")
+
+	Kendall's rank correlation tau
+
+data:  calidad_aire$RadSol and calidad_aire$Vient
+z = 0.059688, p-value = 0.9524
+alternative hypothesis: true tau is not equal to 0
+sample estimates:
+       tau 
+0.00413989 
+
+
+e. Correlación Spearman entre "RadSol" y "Temp"
+cor.test(calidad_aire$RadSol, calidad_aire$Temp, method="kendal")
+
+	Kendall's rank correlation tau
+
+data:  calidad_aire$RadSol and calidad_aire$Temp
+z = 2.0243, p-value = 0.04294
+alternative hypothesis: true tau is not equal to 0
+sample estimates:
+      tau 
+0.1392903 
+
+
+f. Correlación Spearman entre "Vient" y "Temp"
+cor.test(calidad_aire$Vient, calidad_aire$Temp, method="kendal")
+
+	Kendall's rank correlation tau
+
+data:  calidad_aire$Vient and calidad_aire$Temp
+z = -4.6564, p-value = 3.218e-06
+alternative hypothesis: true tau is not equal to 0
+sample estimates:
+       tau 
+-0.3262321 
+
+
+
+	#################################################################
+	#### 02.5. Resumen método pearson, spearman, kendall
+	#################################################################
+
+
+1. Pearson
+
+a. Correlación pearson entre "Ozono" y "RadSol": 0.3141097
+b. Correlación pearson entre "Ozono" y  "Vient": -0.6227792
+c. Correlación pearson entre "Ozono" y "Temp": 0.6797869
+d. Correlación pearson entre "RadSol" y "Vient": -0.06857486
+e. Correlación pearson entre "RadSol" y "Temp": 0.2572987
+f. Correlación pearson entre "Vient" y "Temp": -0.48432
+
+
+2. spearman
+
+a. Correlación spearman entre "Ozono" y "RadSol": 0.3105913
+b. Correlación spearman entre "Ozono" y  "Vient": -0.622776
+c. Correlación spearman entre "Ozono" y "Temp":0.7670605
+d. Correlación spearman entre "RadSol" y "Vient": 0.007424004
+e. Correlación spearman entre "RadSol" y "Temp": 0.1975041
+f. Correlación spearman entre "Vient" y "Temp": -0.4538924
+
+3. kendall
+
+a. Correlación kendall entre "Ozono" y "RadSol": 0.209316
+b. Correlación kendall entre "Ozono" y  "Vient": -0.4639042
+c. Correlación kendall entre "Ozono" y "Temp": 0.5848533
+d. Correlación kendall entre "RadSol" y "Vient": 0.00413989
+e. Correlación kendall entre "RadSol" y "Temp": 0.1392903
+f. Correlación kendall entre "Vient" y "Temp": -0.3262321
+
+
+	#################################################################
+	#### 03.1. Matriz de correlacion.
+	#################################################################
+
+
+## options(digits = 2): Disminuyo los decimales a 2 dígitos.
+## airq_dt[,-c(5,6)]: Todos las variables menos la columna 5 y 6 porque son variables categóricas.
+
+options(digits = 2)
+correlacion_matrix <-cor(calidad_aire[,-c(5,6)],method = "spearman")
+correlacion_matrix
+
+# Resultado:
+
+       Ozono RadSol   Vient  Temp
+Ozono   1.00 0.3106 -0.6228  0.77
+RadSol  0.31 1.0000  0.0074  0.20
+Vient  -0.62 0.0074  1.0000 -0.45
+Temp    0.77 0.1975 -0.4539  1.00
+
+
+	#################################################################
+	#### 03.2. Matriz de correlacion: Método de la ellipse.
+	#################################################################
+
+
+library(corrplot)
+corrplot(correlacion_matrix, method="ellipse",type = "upper")
+
+Interpretación:
+
+## Todas las elipses que apuntas hacia la izquierda o de color rojo son las relaciones inversas o negativas.
+
+## Todas las elipses que apuntan hacia la derecha son directas.
+
+## Mientras más intenso sea el color de la elipse, mayor es el grado de la relación que existe entre las variables.
+
+## Mientras más delgada sea la elipse, mayor es el grado de la relación que existe entre las variables.
+
+
+--------------> INSERTAR IMAGEN: 23_ Matriz de correlación. Método ellipse
+
+
+	#################################################################
+	#### 03.3. Matriz de correlacion: Signos significativos.
+	#################################################################
+
+
+library(PerformanceAnalytics)
+chart.Correlation(calidad_aire[,c(1:4)], histogram = TRUE, pch = 19,method="spearman")
+
+
+## Se llama con signos significativos por los asteriscos que aparecen.
+## Cuando la correlación es moderada aparecen 2 asteriscos, moderada a fuerte 3, fuerte a muy fuerte 4 asteriscos.
+## Las correlaciones directas o positivas tienen los números más grandes.
+## Se ven los histogramas y la curva normal.
+## Se ven también los gráficos de dispersión.
+
+
+
+--------------> INSERTAR IMAGEN: 24_ Matriz de correlacion. Signos significativos
+
+
+	######################################################
+	#### PARTE 4. Conclusiones
+	######################################################
+
+
+	####################################################################
+	#### 01. Reporte final: Perfil completo del dataframe calidad_aire.
+	####################################################################
+
+
+## Generar el perfil completo del dataframe calidad_aire en un documento, donde esté un estudio del análisis de datos y la calidad de los datos.
+
+
+diagnose_report(calidad_aire)
+
+Clase 24-04-05. Hora 54:26 - 58:20   ----> Explicación.
